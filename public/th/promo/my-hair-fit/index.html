@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Hair Fit · 57 Total Beauty</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta property="og:title" content="My Hair Fit · 57 Total Beauty">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           background: #DFD9D1; color: #3A342E; font-family: "Noto Sans Thai", sans-serif; }
+    main { text-align: center; padding: 24px; }
+    h1 { margin: 0 0 20px; font: 500 34px "Cormorant Garamond", serif; }
+    a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 32px; border-radius: 8px;
+        background: #5C5046; color: #fff; font-weight: 600; text-decoration: none; }
+  </style>
+  <!-- 광고 본문에는 이 화면의 주소(57tb.art/th/promo/my-hair-fit/)만 넣는다.
+       여는 곳(웹 주소 · LINE 주소)이 바뀌어도 아래 TARGET 만 고치면 되고, 이미 나간 광고는 고치지 않아도 된다.
+       ?src=<출처> 가 있으면 넘기고(영문 소문자 · 숫자 · _ · - 1–32자), 없거나 틀리면 fb 로 센다. -->
+  <script>
+    (function () {
+      var TARGET = 'https://n8n-to-td.vercel.app/api/liff/my-hair-fit?p=1&src=';
+      var src = new URLSearchParams(location.search).get('src') || '';
+      window.MHF_GO = TARGET + (/^[a-z0-9_-]{1,32}$/.test(src) ? src : 'fb');
+      location.replace(window.MHF_GO);
+    })();
+  </script>
+</head>
+<body>
+  <main>
+    <h1>My Hair Fit</h1>
+    <a id="go" href="https://n8n-to-td.vercel.app/api/liff/my-hair-fit?p=1&amp;src=fb">เริ่มเลย →</a>
+  </main>
+  <script>document.getElementById('go').href = window.MHF_GO;</script>
+</body>
+</html>
