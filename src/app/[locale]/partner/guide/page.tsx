@@ -30,7 +30,13 @@ const GROUPS: Group[] = [
     sub: 'Mist · Serum · Leave-in',
     href: '/th/partner/guide/protein',
   },
-  { en: 'KERATIN DOWN PERM' },
+  // 🔀 12/2 대표님 "브로셔 문구 그대로 + 단계별 그림" — 가이드가 생겨 링크로 연다(문구 = 브로셔 6번 앞면)
+  {
+    en: 'KERATIN DOWN PERM',
+    th: 'ดาวน์เพิร์มสำหรับผมด้านข้าง และด้านหลังโดยเฉพาะ',
+    sub: 'Side Down Perm',
+    href: '/th/partner/guide/downperm',
+  },
 ];
 
 function GroupBody({ g }: { g: Group }) {
