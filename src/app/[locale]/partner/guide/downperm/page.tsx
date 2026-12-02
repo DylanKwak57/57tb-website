@@ -2,7 +2,9 @@
  * 케라틴 다운펌(Keratin Down Perm) 사용 가이드 — 파트너 가이드 입구에서 진입 · 태국어 전용 · unlisted
  * (2026-12-02 대표님 "브로셔 문구 그대로 + 단계별 그림으로 만들어서 넣어두자")
  *
- * 구성: 머리 → 제품 한 장 → 4단계(그림 + 문구) → Notice 3개 + 읽어 주세요 → 공통 CTA
+ * 구성: 머리 → 제품 한 장 → 전·후 사진 → 4단계(그림 + 문구) → 제형(TEXTURE) → Notice 3개 + 읽어 주세요 → 공통 CTA
+ * (전·후 사진 · 제형 = 12/2 19:59 대표님 "벨리스타에 있는 것들도 활용 같이 해도 좋아" — 브로셔 앞면 실사진·문구 그대로.
+ *  사진 원본 = 브로셔 `_작업파일/img/dp/{before,after,texture}.jpg` → `/partner/guide/downperm_{before,after,texture}.webp`)
  * 틀·클래스는 프로틴 가이드(`../protein/page.tsx`)를 그대로 따른다.
  *
  * 🚨 가격·공급가·우리 시술가를 쓰지 않는다.
@@ -74,6 +76,21 @@ const STEPS: StepData[] = [
     text: 'ล้างออกด้วยแชมพูให้สะอาด / ไม่ให้ตกค้างบนเส้นผมและหนังศีรษะ / แล้วเป่าผมตามทิศทางของเส้นผม / เสร็จสิ้นขั้นตอน',
     img: 'downperm_4',
   },
+];
+
+/* ───────── 전·후 사진 · 제형 — 브로셔 앞면 그대로 ───────── */
+
+const BEFORE_AFTER = [
+  { img: 'downperm_before', label: 'BEFORE', after: false },
+  { img: 'downperm_after', label: 'AFTER', after: true },
+];
+
+/** strong = 브로셔 `.a`(굵게) · 아니면 `.b`(보통) */
+const TEXTURE = [
+  { text: 'เนื้อครีมเกาะติดเส้นผม', strong: true },
+  { text: 'ทาง่าย เกลี่ยได้นุ่มลื่น', strong: false },
+  { text: 'ไม่ไหลหยดให้ยุ่งยาก', strong: true },
+  { text: 'เนื้อครีมเข้มข้น', strong: false },
 ];
 
 /* ───────── Notice — 브로셔 뒷면 그대로 (em = 브로셔에서 붉게 강조한 줄) ───────── */
@@ -160,6 +177,40 @@ export default function PartnerDownPermGuidePage() {
         </div>
       </section>
 
+      {/* A-3. 전·후 사진 — 브로셔 앞면 가운데 문단 그대로 */}
+      <section className="border-t border-brand-dark px-6 py-10">
+        <div className="mx-auto max-w-xl">
+          <h2 className="text-center text-lg font-semibold leading-snug sm:text-xl">
+            <Phrase text="ผมแบบไหนก็ DOWN ได้ง่าย ๆ!" />
+          </h2>
+          <p className="mt-2 text-center text-[13px] leading-relaxed text-brand-gold sm:text-sm">
+            <Phrase text="กดผมแนบสนิทเป็นพิเศษ พร้อมถนอมเส้นผม" />
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            {BEFORE_AFTER.map((b) => (
+              <div key={b.img} className="relative overflow-hidden rounded-xl bg-brand-card">
+                <Image
+                  src={`/partner/guide/${b.img}.webp`}
+                  alt={b.label}
+                  width={600}
+                  height={851}
+                  sizes="(max-width: 640px) 50vw, 282px"
+                  className="h-auto w-full"
+                />
+                <span
+                  className={`absolute bottom-2.5 left-2.5 rounded-full px-3 py-0.5 text-[11px] font-semibold tracking-[0.2em] ${
+                    b.after ? 'bg-[#c9a46c] text-[#3a2f25]' : 'bg-[rgba(74,53,36,0.88)] text-[#fbf3e6]'
+                  }`}
+                >
+                  {b.label}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-brand-gold">* ภาพจำลองเพื่อประกอบความเข้าใจ</p>
+        </div>
+      </section>
+
       {/* B. 4단계 */}
       <section className="border-t border-brand-dark px-6 py-12">
         <div className="mx-auto max-w-xl">
@@ -173,6 +224,30 @@ export default function PartnerDownPermGuidePage() {
               <Step s={s} />
             </Fragment>
           ))}
+        </div>
+      </section>
+
+      {/* B-2. 제형 — 브로셔 앞면 #TEXTURE 칸 그대로(4줄 · 굵은 줄/보통 줄 순서도 브로셔대로) */}
+      <section className="border-t border-brand-dark px-6 py-12">
+        <div className="mx-auto max-w-xl overflow-hidden rounded-xl bg-brand-card">
+          <Image
+            src="/partner/guide/downperm_texture.webp"
+            alt="เนื้อครีม"
+            width={900}
+            height={655}
+            sizes="(max-width: 640px) 100vw, 576px"
+            className="h-auto w-full"
+          />
+          <div className="p-5">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-brand-gold">#TEXTURE</p>
+            <p className="mt-2 text-sm leading-relaxed">
+              {TEXTURE.map((t) => (
+                <span key={t.text} className={`block ${t.strong ? 'font-semibold' : 'text-brand-gold'}`}>
+                  <Phrase text={t.text} />
+                </span>
+              ))}
+            </p>
+          </div>
         </div>
       </section>
 
