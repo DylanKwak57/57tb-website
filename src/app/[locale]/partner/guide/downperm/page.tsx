@@ -159,9 +159,10 @@ export default function PartnerDownPermGuidePage() {
       {/* A-2. 제품 한 장 — 브로셔 앞면 문구 */}
       <section className="border-t border-brand-dark px-6 py-10">
         <div className="mx-auto flex max-w-xl overflow-hidden rounded-xl bg-brand-card">
-          <Link href={`/th/products/${SLUG}`} className="block w-28 shrink-0 transition hover:opacity-85">
-            <div className="relative aspect-square">
-              <Image src={`/products/${SLUG}/thumb.webp`} alt="Keratin Down Perm 500ml" fill sizes="112px" className="object-contain" />
+          <Link href={`/th/products/${SLUG}`} className="relative block w-28 shrink-0 self-stretch transition hover:opacity-85">
+            <div className="absolute inset-0">
+              {/* 12/2: 사진이 카드 높이를 다 채우게(아래 흰 여백 없앰) */}
+              <Image src={`/products/${SLUG}/thumb.webp`} alt="Keratin Down Perm 500ml" fill sizes="112px" className="object-cover" />
             </div>
           </Link>
           <div className="min-w-0 flex-1 p-4">
