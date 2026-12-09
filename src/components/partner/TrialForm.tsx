@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ORDER_API_BASE } from '@/data/order';
 import { PARTNER_LIFF_ID, closePartnerWindowSoon, partnerIdTokenSilently, partnerLiffUrl, partnerIsFriend, startPartnerDesktopLogin } from '@/lib/liff-partner';
 import { ThaiAddressField, formatThaiAddress } from '@/components/order/ThaiAddressField';
@@ -37,6 +37,25 @@ type Props = {
   invite?: TrialInvite;
   /** 초대 모드에서 완료 화면(접수 · 이미 접수 · 확인 필요)으로 바뀔 때 한 번 알린다 — 초대 화면이 표지를 숨긴다(11/26). */
   onFinished?: () => void;
+  /**
+   * 🆕 12/9 딜러 신청 화면(`/th/partner/dealer` · 설계 `dealer-targets/39-딜러-신청화면-전이표-2026-12-09.md` §9 · §10).
+   * 없으면 폼은 종전 그대로다(미용실 회차 · 미스트 초대 화면).
+   * 있으면: LINE 연결 필수(공개 주소에서도) · 딜러 문항(`fields`)을 전화 칸 아래에 끼움 · `ready` 가 아니면 보내기 잠금 ·
+   *   body 에 `dealer: payload` · 초대 코드가 있어도 문구는 공개 신청 문구(받을 곳 확인 문구 아님) · 임시 저장 키를 회차 · 코드로 나눔.
+   */
+  dealer?: DealerSlot;
+};
+
+/** 딜러 화면이 폼에 끼우는 것 — 문항 상태는 딜러 화면(`DealerView`)이 들고 있다. */
+export type DealerSlot = {
+  /** 매장 이름 칸 라벨(`ชื่อร้าน / บริษัท`). */
+  salonLabel: string;
+  /** 딜러 문항 묶음(전화 칸 아래 · 동의 위). */
+  fields: ReactNode;
+  /** 필수 문항이 다 찼는가 — 아니면 보내기 단추가 잠긴다. */
+  ready: boolean;
+  /** 서버 약속(§10-1)의 `dealer` 묶음 그대로. */
+  payload: Record<string, unknown>;
 };
 
 /** 초대 명단의 화면용 값(서버 `publicInvite`). 주소 조각이 고르기 목록과 안 맞으면 그 칸만 비운다. */
@@ -133,7 +152,15 @@ type AddressHit = { district: string; amphoe: string; province: string; zipcode:
  */
 const REQUIRE_LINE = true;
 
-export default function TrialForm({ round, lineUrl, questions, invite, onFinished }: Props) {
+export default function TrialForm({ round, lineUrl, questions, invite, onFinished, dealer }: Props) {
+  /**
+   * 🆕 12/9 딜러 화면 분기 — 미용실 화면(`dealer` 없음)에서는 아래 두 값이 종전 `invite` 판정과 같다.
+   *   inviteWording = 미스트 초대 화면의 "받을 곳 확인" 문구 · 완료 화면 · 창 안 닫음(딜러는 초대 코드가 있어도 공개 신청 문구)
+   *   lineRequired  = LINE 연결 전에는 입력칸을 열지 않고 보내기도 잠금(초대 · 딜러 = 서버가 LINE 확인을 요구)
+   */
+  const isDealer = Boolean(dealer);
+  const inviteWording = Boolean(invite) && !isDealer;
+  const lineRequired = Boolean(invite) || isDealer;
   // 초대 모드는 화면(page)이 이미 서버 확인을 마쳤다 — 다시 묻지 않는다.
   const [phase, setPhase] = useState<Phase>(invite ? 'open' : 'checking');
   const [submitting, setSubmitting] = useState(false);
@@ -196,11 +223,13 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
   //     복구했으면 명단 주소로 미리 채우지 않는다(원장이 고친 값을 덮지 않게).
   //  🚨 공개 화면은 초대 임시 보관을, 초대 화면은 공개 임시 보관을 읽지 않는다(`inviteCode` 로 가른다).
   const inviteCode = invite?.code ?? '';
+  //  🆕 12/9 딜러 화면은 임시 저장 키를 회차 · 초대 코드로 나눈다(미용실 폼과 섞이지 않게). 미용실 쪽 키(`trial:draft`)는 그대로.
+  const draftKey = isDealer ? `${DRAFT_KEY}:${round}${inviteCode ? `:${inviteCode}` : ''}` : DRAFT_KEY;
   useEffect(() => {
     let restored = false;
     let restoredRegion = false;
     try {
-      const raw = sessionStorage.getItem(DRAFT_KEY);
+      const raw = sessionStorage.getItem(draftKey);
       if (raw) {
         const d = JSON.parse(raw) as Record<string, string> & { answers?: Record<string, string>; region?: AddressHit | null };
         if ((d.inviteCode ?? '') === inviteCode) {
@@ -246,10 +275,10 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inviteCode]);
 
-  // 초대 모드: 완료 화면으로 바뀌면 초대 화면에 알린다(표지 숨김).
+  // 초대 모드: 완료 화면으로 바뀌면 초대 화면에 알린다(표지 숨김). 🆕 12/9 딜러 화면도 알린다(문항 임시 저장 지우기).
   useEffect(() => {
-    if (invite && (phase === 'sent' || phase === 'already' || phase === 'review')) onFinished?.();
-  }, [invite, phase, onFinished]);
+    if ((invite || isDealer) && (phase === 'sent' || phase === 'already' || phase === 'review')) onFinished?.();
+  }, [invite, isDealer, phase, onFinished]);
 
   // 초대 모드: 매장 이름은 명단 값으로 고정(서버도 명단 값만 쓴다).
   useEffect(() => { if (invite) setSalon(invite.salon); }, [invite]);
@@ -327,7 +356,7 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
   /** LINE 앱으로 넘어가기 직전에 입력값을 남긴다(같은 브라우저로 돌아오는 경우를 위해). */
   function keepDraft() {
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+      sessionStorage.setItem(draftKey, JSON.stringify({
         salon, houseNo, building, soi, road, contact, position, phone, answers, region,
         ...(inviteCode ? { inviteCode } : {}),
       }));
@@ -380,8 +409,10 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
     region !== null &&
     contact.trim().length > 0 &&
     (POSITIONS as readonly string[]).includes(position) &&
-    // 초대 접수는 서버가 LINE 확인을 요구한다 — 연결 전에는 단추를 잠근다.
-    (!invite || idToken !== null) &&
+    // 초대 · 딜러 접수는 서버가 LINE 확인을 요구한다 — 연결 전에는 단추를 잠근다.
+    (!lineRequired || idToken !== null) &&
+    // 🆕 12/9 딜러 필수 문항(1 · 2 · 4 · 5 · 제품 1–3개)이 다 차야 보낸다.
+    (!dealer || dealer.ready) &&
     phoneDigits.length >= 9 &&
     consent;
 
@@ -416,13 +447,15 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
           invite: invite ? invite.code : undefined,
           // 🆕 11/26 초대 = 메일로 들어온 경우만 `email`(서버 스위치가 꺼져 있으면 `ช่องทาง` 은 지금 그대로) · 공개 = 종전 그대로.
           src: invite ? (invite.viaEmail ? 'email' : undefined) : src ? src : undefined,
+          // 🆕 12/9 딜러 문항 묶음(§10-1). 미용실 회차는 JSON 에서 빠진다.
+          dealer: dealer ? dealer.payload : undefined,
           website: honeypot.current?.value ?? '',
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok && body.ok) {
         // 제출 완료 = 이번 회차의 유입 표시도 끝(다음 신청에 붙지 않게 · 결함 2).
-        try { sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(SRC_KEY); } catch { /* 무시 */ }
+        try { sessionStorage.removeItem(draftKey); sessionStorage.removeItem(SRC_KEY); } catch { /* 무시 */ }
         setPhase(body.needsReview ? 'review' : body.alreadyApplied ? 'already' : 'sent');
         return;
       }
@@ -457,10 +490,11 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
   //    `already`(이미 신청함)는 닫지 않는다 — 무엇을 봤는지 읽을 수 있게 둔다.
   //    🚨 이 훅은 아래 조기 return 들보다 위에 있어야 한다(훅 순서 고정).
   //    🆕 초대 모드는 닫지 않는다 — 완료 화면의 "이 LINE 으로 문의 · 주문" 한 줄을 읽을 수 있게.
+  //  🆕 12/9 딜러 화면은 초대 코드가 있어도 공개 신청과 같게 닫는다(완료 문구가 공개 신청 문구).
   useEffect(() => {
-    if (phase !== 'sent' || invite) return;
+    if (phase !== 'sent' || inviteWording) return;
     return closePartnerWindowSoon(2000);
-  }, [phase, invite]);
+  }, [phase, inviteWording]);
 
   if (phase === 'checking') {
     return <p className="text-center text-sm text-brand-gold">กำลังตรวจสอบ…</p>;
@@ -481,7 +515,7 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
     );
   }
 
-  if (invite && (phase === 'sent' || phase === 'already' || phase === 'review')) {
+  if (inviteWording && (phase === 'sent' || phase === 'already' || phase === 'review')) {
     return (
       <div className="mx-auto max-w-md text-center">
         {phase === 'review' ? (
@@ -539,9 +573,10 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
       {/* 연결 전이면 여기서 끝난다 — 아래 입력칸은 렌더하지 않는다. */}
       {/* 🆕 초대 모드 · 연결 전 = 미리 채운 주소를 읽기만(§3-c-1 — 입력은 연결 뒤). */}
       {/* 🆕 11/26 주소 없는 초대 줄은 주소 칸을 숨기고 오류 문구만(연결 다시 안내 등)을 둔다(28번 설계 §10-7). */}
-      {invite && !idToken && (inviteHasAddress(invite) || error) && (
+      {/* 🆕 12/9 딜러(공개 주소)도 연결 전에는 입력칸이 없다 → 오류(LINE 다시 연결 등)를 여기서 보인다. */}
+      {lineRequired && !idToken && ((invite && inviteHasAddress(invite)) || error) && (
         <div>
-          {inviteHasAddress(invite) && (
+          {invite && inviteHasAddress(invite) && (
             <>
               <p className={LABEL}>ที่อยู่ร้าน</p>
               <p className="mt-2 rounded-lg border border-brand-dark bg-brand-card px-4 py-3 text-[14px] leading-relaxed text-brand-white">
@@ -554,7 +589,7 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
       )}
 
       {/* 초대 모드인데 LINE 연결 수단이 없다(환경값 없음) → 직접 연락 안내만. 폼은 열지 않는다(서버가 LINE 확인을 요구). */}
-      {invite && !liffHref && (
+      {lineRequired && !liffHref && (
         <p className="text-center text-[12px] leading-relaxed text-brand-gold">
           เชื่อมต่อไม่ได้ใช่ไหมคะ{' '}
           <a href={lineUrl} className="text-brand-white underline underline-offset-4">ติดต่อทาง LINE โดยตรง</a>{' '}
@@ -571,7 +606,7 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
           ) : (
             <>
               {/* 초대 모드는 "신청 결과" 문구를 쓰지 않는다(신청이 아니라 받을 곳 확인 · §1). */}
-              {!invite && (
+              {!inviteWording && (
               <p className="text-[13px] leading-relaxed text-brand-white">
                 เชื่อมต่อ LINE เพื่อรับแจ้งผลการสมัคร สถานะจัดส่ง
                 <br />
@@ -590,13 +625,13 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
                       .catch(() => { window.location.href = liffHref; }); // 실패 시 원래 링크로
                   }
                 }}
-                className={`${invite ? '' : 'mt-4 '}block w-full rounded-full border border-brand-gold/45 px-6 py-3 text-center
+                className={`${inviteWording ? '' : 'mt-4 '}block w-full rounded-full border border-brand-gold/45 px-6 py-3 text-center
                            text-[13px] font-semibold text-brand-white transition hover:opacity-80
                            active:scale-[0.98]`}
               >
                 เชื่อมต่อ LINE
               </a>
-              {!invite && (
+              {!inviteWording && (
               <p className="mt-3 text-[12px] leading-relaxed text-brand-gold">
                 {REQUIRE_LINE
                   ? 'เชื่อมต่อแล้วจะเห็นแบบฟอร์มสมัครค่ะ'
@@ -621,10 +656,11 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
       )}
 
       {/* 초대 모드는 LINE 확인이 필수라 연결 전에는 입력칸을 열지 않는다(LIFF 고장이어도 · 서버가 401). */}
-      {(invite ? !idToken : REQUIRE_LINE && liffHref && !idToken && !liffBroken) ? null : (
+      {/* 🆕 12/9 딜러도 같다(공개 주소에서도 LINE 필수 · 서버가 401). */}
+      {(lineRequired ? !idToken : REQUIRE_LINE && liffHref && !idToken && !liffBroken) ? null : (
       <>
       <div>
-        <label className={LABEL} htmlFor="tf-salon">ชื่อร้าน</label>
+        <label className={LABEL} htmlFor="tf-salon">{dealer ? dealer.salonLabel : 'ชื่อร้าน'}</label>
         {invite ? (
           // 매장 이름은 명단 값 고정(수정 불가 · 서버도 명단 값만 쓴다).
           <p id="tf-salon" className="mt-2 rounded-lg border border-brand-dark bg-brand-card px-4 py-3 text-[15px] text-brand-white">
@@ -738,7 +774,7 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
       </div>
 
       <div>
-        <label className={LABEL} htmlFor="tf-contact">{invite ? 'ชื่อผู้รับ' : 'ชื่อผู้ติดต่อ'}</label>
+        <label className={LABEL} htmlFor="tf-contact">{inviteWording ? 'ชื่อผู้รับ' : 'ชื่อผู้ติดต่อ'}</label>
         <input
           id="tf-contact" className={`${FIELD} mt-2`} value={contact} maxLength={60}
           onChange={(e) => setContact(e.target.value)} required
@@ -779,6 +815,9 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
           placeholder="08X-XXX-XXXX" required
         />
       </div>
+
+      {/* 🆕 12/9 딜러 문항(1–6) — 딜러 화면만. */}
+      {dealer?.fields}
 
       {questions && questions.length > 0 && (
         <fieldset className="space-y-5 rounded-xl border border-brand-dark p-4">
@@ -849,7 +888,7 @@ export default function TrialForm({ round, lineUrl, questions, invite, onFinishe
         className="w-full rounded-full bg-brand-gold px-9 py-3.5 text-sm font-semibold text-brand-black transition
                    hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {submitting ? 'กำลังส่ง…' : invite ? 'ยืนยันที่อยู่' : 'ส่งใบสมัคร'}
+        {submitting ? 'กำลังส่ง…' : inviteWording ? 'ยืนยันที่อยู่' : 'ส่งใบสมัคร'}
       </button>
       </>
       )}
