@@ -292,11 +292,12 @@ export default function DealerQuestions({
                       onClick={() => toggleProduct(p.key)}
                       className={`relative flex flex-col rounded-lg border bg-brand-card px-[5px] pb-2 pt-[5px] text-brand-white transition ${
                         on ? 'border-brand-gold ring-[0.5px] ring-brand-gold' : 'border-brand-dark'
-                      } ${off ? 'cursor-not-allowed opacity-[0.42]' : 'active:scale-[0.98]'}`}
+                      } ${p.soon ? 'cursor-not-allowed opacity-[0.78]' : off ? 'cursor-not-allowed opacity-[0.42]' : 'active:scale-[0.98]'}`}
                     >
+                      {/* 준비 중 제품은 체크 칸 자체를 그리지 않는다 — 보이기만 하고 고를 수 없음(대표님 12/9) */}
                       <span
                         aria-hidden="true"
-                        className={`absolute left-2.5 top-2.5 z-[1] inline-flex h-4 w-4 items-center justify-center rounded border-[1.5px] text-[10px] ${
+                        className={`absolute left-2.5 top-2.5 z-[1] ${p.soon ? 'hidden' : 'inline-flex'} h-4 w-4 items-center justify-center rounded border-[1.5px] text-[10px] ${
                           on ? 'border-brand-gold bg-brand-gold text-brand-black' : 'border-brand-gold/55 bg-brand-card'
                         }`}
                       >
