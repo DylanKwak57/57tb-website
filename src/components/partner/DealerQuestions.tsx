@@ -304,18 +304,18 @@ export default function DealerQuestions({
                         {on ? '✓' : ''}
                       </span>
                       {p.soon && (
-                        <span className="absolute right-2.5 top-2.5 z-[1] rounded-full bg-brand-dark px-[9px] text-[11px] font-semibold leading-normal text-brand-gold">
+                        <span className="absolute left-2.5 top-2.5 z-[1] rounded-full bg-brand-dark px-[9px] text-[11px] font-semibold leading-normal text-brand-gold">
                           เร็ว ๆ นี้
                         </span>
                       )}
-                      <span className={`flex h-[92px] justify-center rounded-md bg-brand-black/40 ${p.soon ? 'items-end pb-1.5' : 'items-center'}`}>
+                      <span className={`flex h-[92px] justify-center rounded-md bg-brand-black/40 items-center`}>
                         {/* 높이 고정 · 폭은 사진 비율대로(제품마다 비율이 달라 next/image 의 고정 비율을 쓰지 않는다). */}
                         <img
                           src={`/partner/dealer/${p.img}.webp`}
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className={`block w-auto max-w-full object-contain ${p.soon ? 'h-[58px]' : 'h-20'}`}
+                          className={`block w-auto max-w-full object-contain ${'h-20'}`}
                         />
                       </span>
                       <span className={`mt-[7px] block text-center text-[13px] leading-[1.3] [word-break:keep-all] ${on ? 'font-semibold' : ''}`}>
