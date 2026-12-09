@@ -75,13 +75,15 @@ export const PRODUCT_GROUPS: Group[] = [
     cols: 2,
     items: [
       { key: 'downperm', name: 'Keratin Down Perm 500 ml', img: 'downperm' },
-      // 상자 제작 전 — `เร็ว ๆ นี้` 표시 · 고를 수는 있다(관심 접수 · 발송은 상자 준비 뒤 · 대표님 12/9 10:57).
+      // 상자 제작 전 — `เร็ว ๆ นี้` 표시 · 고를 수 없게 잠금(대표님 12/9 12:12 "잠가").
       { key: 'scalp-kit', name: 'Scalp Care ชุดทดลอง', img: 'scalp-kit', soon: true },
     ],
   },
 ];
 
 export const PRODUCT_KEYS: string[] = PRODUCT_GROUPS.flatMap((g) => g.items.map((p) => p.key));
+/** 고를 수 있는 제품 — 준비 중(`soon`)은 보이기만 하고 잠근다(대표님 12/9 12:12 "잠가"). 저장해 둔 임시 값 · 보내는 값에서도 뺀다. */
+export const PICKABLE_KEYS: string[] = PRODUCT_GROUPS.flatMap((g) => g.items.filter((p) => !p.soon).map((p) => p.key));
 
 export type DealerAnswers = {
   channels: string[];
@@ -114,7 +116,7 @@ export function sanitizeDealer(raw: unknown): DealerAnswers {
     brands: str(d.brands).slice(0, BRANDS_MAX),
     registered: has(REGISTERED, str(d.registered)) ? str(d.registered) : '',
     noMarketplace: has(NO_MARKETPLACE, str(d.noMarketplace)) ? str(d.noMarketplace) : '',
-    products: PRODUCT_KEYS.filter((k) => arr(d.products).includes(k)).slice(0, MAX_PRODUCTS),
+    products: PICKABLE_KEYS.filter((k) => arr(d.products).includes(k)).slice(0, MAX_PRODUCTS),
   };
 }
 
@@ -139,7 +141,7 @@ export function dealerPayload(a: DealerAnswers): Record<string, unknown> {
     ...(brands ? { brands } : {}),
     registered: a.registered,
     noMarketplace: a.noMarketplace,
-    products: PRODUCT_KEYS.filter((k) => a.products.includes(k)).slice(0, MAX_PRODUCTS),
+    products: PICKABLE_KEYS.filter((k) => a.products.includes(k)).slice(0, MAX_PRODUCTS),
   };
 }
 
@@ -279,7 +281,7 @@ export default function DealerQuestions({
               <div className={`mt-1.5 grid gap-1.5 ${g.cols === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                 {g.items.map((p) => {
                   const on = value.products.includes(p.key);
-                  const off = !on && full;
+                  const off = !!p.soon || (!on && full);
                   return (
                     <button
                       key={p.key}
